@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我们的相册</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c2543d'/%3E%3Crect x='7' y='10' width='18' height='13' rx='3' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='12.5' cy='15' r='1.8' fill='%23fff'/%3E%3Cpath d='M25 19l-4-4-6 6-2-2-6 5' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="description" content="一家人的照片，安静地放在这里。">
+  <meta name="format-detection" content="telephone=no">
+  <!-- 地址里会带访问令牌，别把它泄露给第三方站点 -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- 分享到微信 / 朋友圈时显示的标题、描述和缩略图。
+       部署上线后，把下面两个 image 的地址换成「你的网址 + /share-cover.jpg」，
+       微信才认（它不认相对路径）。想换封面就替换 share-cover.jpg。 -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="我们的相册">
+  <meta property="og:description" content="一家人的照片，安静地放在这里。">
+  <meta property="og:image" content="share-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="我们的相册">
+  <meta name="twitter:description" content="一家人的照片，安静地放在这里。">
+  <meta name="twitter:image" content="share-cover.jpg">
+  <style>
+    html.is-booting body { visibility: hidden; }
+    /* 输密码的时候先不显示相册本体 */
+    html.is-gated .topbar, html.is-gated .app, html.is-gated .footer { display: none; }
+  </style>
+  <script>
+  /* 线上访问时每个资源都要带分享码（不能指望 cookie，微信内置浏览器经常拿不到）。
+     设了访问密码后，样式、脚本、照片还要再带一个令牌，同样只能靠地址参数传。
+     这段内联脚本一定被执行，负责把分享码和令牌补进所有资源地址。 */
+  (function () {
+    var m = /[?&]sharecode=([^&#]+)/.exec(location.search);
+    var code = m ? decodeURIComponent(m[1]) : '';
+    window.__SHARE_CODE__ = code;
+
+    /* 令牌要记牢：localStorage + sessionStorage + Cookie 三处都存一份，
+       哪一处被清掉了都还能自动登录，家人只需要输一次密码。 */
+    var TOKEN_KEY = 'fa-token';
+    var COOKIE_KEY = 'fa_token';
+    var TEN_YEARS = 10 * 365 * 24 * 3600;
+
+    function readCookie() {
+      var hit = document.cookie.match(/(?:^|;\s*)fa_token=([^;]*)/);
+      if (!hit) return '';
+      try { return decodeURIComponent(hit[1]); } catch (e) { return ''; }
+    }
+    function getToken() {
+      var t = '';
+      try { t = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+      if (!t) { try { t = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {} }
+      if (!t) t = readCookie();
+      return t;
+    }
+    function setToken(t) {
+      try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      try {
+        document.cookie = COOKIE_KEY + '=' + encodeURIComponent(t || '') + '; path=/; max-age=' +
+          (t ? TEN_YEARS : 0) + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+      } catch (e) {}
+    }
+    /* 把令牌写进地址栏的旧做法已经取消：那条链接发出去就等于把账号送人。 */
+    window.__getToken = getToken;
+    window.__setToken = setToken;
+    window.__ACCESS_TOKEN__ = getToken();
+
+    function withAuth(u) {
+      if (!u || /^(blob:|data:|https?:|\/\/)/i.test(u)) return u;
+      var parts = [];
+      if (code) parts.push('sharecode=' + encodeURIComponent(code));
+      if (window.__ACCESS_TOKEN__) parts.push('token=' + encodeURIComponent(window.__ACCESS_TOKEN__));
+      if (!parts.length) return u;
+      return u + (u.indexOf('?') >= 0 ? '&' : '?') + parts.join('&');
+    }
+    window.__assetUrl = withAuth;
+  })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="homeBtn" type="button" aria-label="回到相册首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+          <circle cx="8.5" cy="10" r="1.6"></circle>
+          <path d="M21 15l-5-5-6 6-2-2-5 5"></path>
+        </svg>
+      </span>
+      <span class="brand-text" id="siteTitle">我们的相册</span>
+    </button>
+
+    <nav class="tabs" id="tabs" aria-label="浏览方式">
+      <button type="button" class="tab is-active" data-view="albums">相册</button>
+      <button type="button" class="tab" data-view="timeline">时间线</button>
+      <button type="button" class="tab" data-view="favorites">收藏</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="M20 20l-4.2-4.2"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索照片或相册" autocomplete="off" aria-label="搜索">
+      </label>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="切换深色或浅色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path>
+        </svg>
+      </button>
+      <button type="button" class="btn btn-primary" id="uploadBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 20h16"></path>
+        </svg>
+        <span>上传照片</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="app"></main>
+
+  <footer class="footer">
+    <span id="footerStat"></span>
+    <span id="serverNote"></span>
+    <button type="button" class="link-btn" id="rescanBtn" hidden>刷新照片</button>
+    <button type="button" class="link-btn" id="helpBtn">怎么添加照片</button>
+    <button type="button" class="link-btn" id="accountsBtn" hidden>账号管理</button>
+    <button type="button" class="link-btn" id="myPwdBtn" hidden>修改密码</button>
+    <button type="button" class="link-btn" id="logoutBtn" hidden>退出登录</button>
+    <span id="accountNote"></span>
+  </footer>
+
+  <!-- 拖拽上传时覆盖全屏的提示 -->
+  <div class="drop-veil" id="dropVeil" aria-hidden="true">
+    <div class="drop-veil-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 20h16"></path>
+      </svg>
+      <p>松手就能上传</p>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" hidden></div>
+  <div class="modal-root" id="modalRoot"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="upload-bar" id="uploadBar" hidden>
+    <div class="upload-bar-track"><div class="upload-bar-fill" id="uploadFill"></div></div>
+    <span id="uploadText">正在上传…</span>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" multiple hidden>
+
+  <div id="bootError" hidden style="max-width:520px;margin:60px auto;padding:20px 22px;border:1px solid #e6ddd5;border-radius:14px;background:#fff;font:15px/1.7 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#2a2623;text-align:center">
+    <p style="margin:0 0 6px;font-weight:600;font-size:17px">相册没有加载出来</p>
+    <p style="margin:0;color:#7b736b">可能是网络不稳，或者链接不完整。请把整条链接（包括末尾的 <code>?sharecode=…</code>）重新复制一遍再打开。</p>
+  </div>
+
+  <!-- 访问密码页：样式必须写在这里，因为 css/style.css 本身也要先过密码才能加载 -->
+  <div id="authGate" hidden style="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:24px;background:#f6f1ea;font:15px/1.6 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#2a2623">
+    <form id="authForm" style="width:100%;max-width:340px;padding:28px 24px 24px;border-radius:18px;background:#fff;box-shadow:0 6px 28px rgba(60,40,30,.10);text-align:center">
+      <div style="width:52px;height:52px;margin:0 auto 14px;border-radius:14px;background:#c2543d;display:flex;align-items:center;justify-content:center">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+          <circle cx="8.5" cy="10" r="1.6"></circle>
+          <path d="M21 15l-5-5-6 6-2-2-5 5"></path>
+        </svg>
+      </div>
+      <h1 style="margin:0 0 4px;font-size:19px;font-weight:600">我们的相册</h1>
+      <p id="authHint" style="margin:0 0 18px;color:#7b736b;font-size:14px">请登录</p>
+      <input id="authUser" type="text" autocomplete="username" placeholder="账号" aria-label="账号"
+        style="width:100%;box-sizing:border-box;margin-bottom:10px;padding:11px 13px;border:1px solid #e0d6cc;border-radius:10px;font-size:16px;background:#fbf9f6;color:#2a2623;outline:none">
+      <input id="authInput" type="password" autocomplete="current-password" placeholder="密码" aria-label="密码"
+        style="width:100%;box-sizing:border-box;padding:11px 13px;border:1px solid #e0d6cc;border-radius:10px;font-size:16px;background:#fbf9f6;color:#2a2623;outline:none">
+      <p id="authMsg" style="min-height:20px;margin:8px 0 0;color:#c2543d;font-size:13px"></p>
+      <button id="authSubmit" type="submit"
+        style="width:100%;margin-top:6px;padding:11px 14px;border:0;border-radius:10px;background:#c2543d;color:#fff;font-size:16px;font-weight:500;cursor:pointer">进入相册</button>
+      <p style="margin:14px 0 0;color:#a39a91;font-size:12px">登录一次就会记住这台设备，之后不用再输。</p>
+    </form>
+  </div>
+
+  <script>
+  /* 先确认要不要密码，再依次加载样式和脚本，地址都带上分享码和令牌 */
+  (function () {
+    var withAuth = window.__assetUrl || function (u) { return u; };
+    var root = document.documentElement;
+    var gate = document.getElementById('authGate');
+    var form = document.getElementById('authForm');
+    var input = document.getElementById('authInput');
+    var msg = document.getElementById('authMsg');
+    var btn = document.getElementById('authSubmit');
+
+    root.className += ' is-booting';
+    var shown = false;
+    function ready() {
+      if (shown) return;
+      shown = true;
+      root.className = root.className.replace(/\s*is-booting/g, '');
+    }
+    function showBootError() {
+      ready();
+      var box = document.getElementById('bootError');
+      if (box) box.hidden = false;
+    }
+    function showGate(message) {
+      root.className += ' is-gated';
+      ready();
+      gate.hidden = false;
+      if (message) msg.textContent = message;
+      setTimeout(function () {
+        try { (userInput && !userInput.hidden ? userInput : input).focus(); } catch (e) {}
+      }, 60);
+    }
+
+    /* 加载样式和三个脚本 */
+    var files = ['js/data.js', 'js/store.js', 'js/app.js'];
+    var i = 0;
+    function next() {
+      if (i >= files.length) return;
+      var s = document.createElement('script');
+      s.src = withAuth(files[i++]);
+      s.onload = next;
+      s.onerror = function () { root.className += ' is-gated'; showBootError(); };
+      document.body.appendChild(s);
+    }
+    function loadAll() {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = withAuth('css/style.css');
+      link.onload = ready;
+      link.onerror = ready;
+      document.head.appendChild(link);
+      setTimeout(ready, 1500);
+      next();
+    }
+
+    /* 直接双击打开（file://）没有服务，不需要密码 */
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+      loadAll();
+      return;
+    }
+
+    /* 问一下服务要不要登录 */
+    function ping(url) {
+      return fetch(url, { cache: 'no-store', credentials: 'same-origin' });
+    }
+    var plainPing = 'api/ping' + (window.__SHARE_CODE__ ? '?sharecode=' + encodeURIComponent(window.__SHARE_CODE__) : '');
+    var userInput = document.getElementById('authUser');
+    var needAccount = true;
+
+    /* 登录页要显示"账号 + 密码"还是只要"密码"，问一下服务 */
+    ping(withAuth('api/authmode')).then(function (r) { return r.ok ? r.json() : {}; }).then(function (info) {
+      needAccount = !info || info.mode !== 'password';
+      if (!needAccount) {
+        userInput.hidden = true;
+        document.getElementById('authHint').textContent = '请输入访问密码';
+      }
+    }).catch(function () {});
+
+    ping(withAuth('api/ping')).then(function (r) {
+      if (r.status !== 401) return r.ok ? r.json() : {};
+      // 401 不一定是令牌失效（可能只是网络抖动）：只凭 Cookie 再确认一次，
+      // 确实不行了才清掉记住的令牌、让家人重新登录。
+      return ping(plainPing).then(function (r2) {
+        if (r2.status === 401) {
+          window.__setToken('');
+          return { needAuth: true };
+        }
+        if (r2.ok) {
+          // Cookie 还有效：把地址里那条没用的令牌去掉，继续用记住的那份
+          try {
+            var u = new URL(location.href);
+            if (u.searchParams.get('token')) {
+              u.searchParams.delete('token');
+              history.replaceState(null, '', u.toString());
+            }
+          } catch (e) {}
+          window.__ACCESS_TOKEN__ = window.__getToken();
+        }
+        return r2.ok ? r2.json() : {};
+      }).catch(function () { return {}; });
+    }).then(function (info) {
+      if (info && info.needAuth) { showGate(''); return; }
+      loadAll();
+    }).catch(function () {
+      loadAll();
+    });
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var user = userInput.value.trim();
+      var pw = input.value;
+      if (needAccount && !user) { msg.textContent = '请先输入账号'; userInput.focus(); return; }
+      if (!pw) { msg.textContent = '请先输入密码'; input.focus(); return; }
+      btn.disabled = true;
+      msg.textContent = '';
+      fetch(withAuth('api/login'), {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, password: pw })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok) {
+          msg.textContent = (res && res.error) || '账号或密码不对';
+          btn.disabled = false;
+          input.select();
+          return;
+        }
+        // 三处都存一份，这台设备以后就不用再登录了
+        window.__setToken(res.token || '');
+        window.__ACCESS_TOKEN__ = res.token || '';
+        location.reload();
+      }).catch(function () {
+        msg.textContent = '网络不稳，请再试一次';
+        btn.disabled = false;
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "photoRoot": "photos",
+  "defaultAlbum": "未分类照片",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "openBrowser": true
+}

@@ -1,0 +1,21 @@
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 照片：你的照片不要提交到仓库
+photos/
+!photos/.gitkeep
+
+# 凭据、密码：绝对不要提交，也不要跟着项目一起传到线上
+album.password
+backup-credentials.json
+*.genie
+
+# 本地编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 注意：accounts.json（账号，密码只存哈希）需要跟着项目一起部署，
+# 所以这里故意不忽略它。详见 README 的「上线前必读」。
