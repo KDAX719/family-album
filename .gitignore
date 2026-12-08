@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 
 # 照片：你的照片不要提交到仓库
-photos/
+photos/*
 !photos/.gitkeep
 
 # 凭据、密码：绝对不要提交，也不要跟着项目一起传到线上
