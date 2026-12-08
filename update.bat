@@ -39,7 +39,7 @@ if defined CHANGED (
   if "!MSG!"=="" (
     rem ASCII-only timestamp, so the commit message never gets garbled
     set STAMP=
-    for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'" 2^>nul') do set STAMP=%%i
+    for /f "delims=" %%i in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm'" 2^>nul') do set STAMP=%%i
     if "!STAMP!"=="" set STAMP=latest
     set MSG=Update !STAMP!
   )
